@@ -1,0 +1,1487 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Imagelith – Blog Feature Image Generator</title>
+<meta name="description" content="Imagelith is a simple tool for creating clean feature images for blog posts.">
+<meta name="keywords" content="blog feature image, featured image generator, blog images, post thumbnail tool">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- Canonical -->
+<link rel="canonical" href="https://mplx.github.io/imagelith/">
+
+<!-- Robots -->
+<meta name="robots" content="index, follow">
+
+<!-- Open Graph -->
+<meta property="og:title" content="Imagelith – Blog Feature Image Generator">
+<meta property="og:description" content="Create simple, clean feature images for your blog posts.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mplx.github.io/imagelith/">
+<meta property="og:image" content="https://mplx.github.io/imagelith/sample.svg">
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Imagelith – Blog Feature Image Generator">
+<meta name="twitter:description" content="Create simple, clean feature images for your blog posts.">
+<meta name="twitter:image" content="https://mplx.github.io/imagelith/sample.svg">
+
+<!-- JSON-LD Structured Data -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Imagelith",
+  "url": "https://mplx.github.io/imagelith/",
+  "description": "Imagelith is a simple tool for creating clean feature images for blog posts.",
+  "applicationCategory": "WebApplication",
+  "operatingSystem": "All",
+  "image": "https://mplx.github.io/imagelith/sample.svg",
+  "creator": {
+    "@type": "Organization",
+    "name": "Imagelith"
+  }
+}
+</script>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-2: #1c222b;
+    --border: #30363d;
+    --border-soft: #21262d;
+    --text: #c9d1d9;
+    --text-dim: #8b949e;
+    --accent: #58a6ff;
+    --danger: #f85149;
+    --ok: #3fb950;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 13px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+  }
+
+  /* Layout */
+  .controls {
+    width: 400px;
+    flex: 0 0 400px;
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 14px;
+  }
+  .stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .toolbar {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .preview-wrap {
+    flex: 1;
+    overflow: auto;
+    padding: 24px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    background:
+      linear-gradient(45deg, #0a0d12 25%, transparent 25%) 0 0 / 24px 24px,
+      linear-gradient(-45deg, #0a0d12 25%, transparent 25%) 0 12px / 24px 24px,
+      linear-gradient(45deg, transparent 75%, #0a0d12 75%) 12px -12px / 24px 24px,
+      linear-gradient(-45deg, transparent 75%, #0a0d12 75%) -12px 0 / 24px 24px,
+      #11151b;
+  }
+  #preview {
+    max-width: 100%;
+    max-height: 100%;
+    display: block;
+    box-shadow: 0 10px 40px rgba(0,0,0,.5);
+  }
+  #preview svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  /* Footer */
+  .app-footer {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-align: center;
+    margin: 14px 4px 4px;
+  }
+  .app-footer a {
+    color: var(--text-dim);
+    text-decoration: none;
+    border-bottom: 1px dotted var(--border);
+  }
+  .app-footer a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* Title */
+  .app-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 4px 4px 14px;
+    color: var(--text);
+    letter-spacing: -.01em;
+  }
+  .app-title::before {
+    content: "▸ ";
+    color: var(--accent);
+  }
+
+  /* Sections */
+  .section {
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    background: var(--panel);
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .section h2 {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--text-dim);
+    margin: 0 0 10px;
+  }
+  .section.collapsible > h2 {
+    cursor: pointer;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+  }
+  .section.collapsible > h2::before {
+    content: "▾";
+    font-size: 10px;
+    transition: transform .15s ease;
+  }
+  .section.collapsible.collapsed > h2 { margin: 0; }
+  .section.collapsible.collapsed > h2::before { transform: rotate(-90deg); }
+  .section.collapsible > .section-body { margin-top: 10px; }
+  .section.collapsible.collapsed > .section-body { display: none; }
+
+  /* Form controls */
+  .grid {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    gap: 8px 10px;
+    align-items: center;
+  }
+  .grid label {
+    color: var(--text-dim);
+    font-size: 12px;
+  }
+  input[type="text"],
+  input[type="number"],
+  select {
+    width: 100%;
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 6px 8px;
+    font: inherit;
+  }
+  input[type="number"] { -moz-appearance: textfield; }
+  input[type="color"] {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 2px;
+    height: 30px;
+    width: 100%;
+    cursor: pointer;
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* Buttons */
+  button {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 6px 12px;
+    font: inherit;
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary {
+    background: var(--accent);
+    color: #08111f;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  button.primary:hover { filter: brightness(1.1); }
+  button.danger { color: var(--danger); }
+  button.icon {
+    padding: 4px 8px;
+    font-size: 14px;
+    line-height: 1;
+  }
+
+  /* Lines list */
+  .line-row {
+    border: 1px solid var(--border-soft);
+    border-radius: 6px;
+    background: var(--panel-2);
+    margin-bottom: 8px;
+  }
+  .line-row.dragging { opacity: .4; }
+  .line-row.drop-target { border-color: var(--accent); }
+  .line-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+  }
+  .drag-handle {
+    cursor: grab;
+    color: var(--text-dim);
+    padding: 0 4px;
+    user-select: none;
+  }
+  .drag-handle:active { cursor: grabbing; }
+  .chip {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    padding: 2px 6px;
+    border-radius: 3px;
+    background: var(--border-soft);
+    color: var(--text-dim);
+  }
+  .chip.text { background: rgba(88,166,255,.15); color: var(--accent); }
+  .chip.spacer { background: rgba(139,148,158,.18); }
+  .line-summary {
+    flex: 1;
+    color: var(--text-dim);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  .line-body {
+    padding: 6px 10px 10px;
+    border-top: 1px solid var(--border-soft);
+    display: none;
+  }
+  .line-row.expanded .line-body { display: block; }
+  .add-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .add-row button { flex: 1; }
+
+  /* Templates */
+  .templates-row { display: flex; gap: 6px; margin-bottom: 8px; }
+  .templates-row input { flex: 1; }
+  .templates-row select { flex: 1; }
+  .hint {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 6px;
+  }
+
+  .preview-info {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-left: auto;
+  }
+</style>
+</head>
+<body>
+
+<aside class="controls" id="controls">
+  <h1 class="app-title">Imagelith</h1>
+
+  <section class="section">
+    <h2>Image</h2>
+    <div class="grid">
+      <label for="f-style">Style</label>
+      <select id="f-style">
+        <option value="browser">Browser</option>
+        <option value="card">Card</option>
+        <option value="chartDown">Chart down</option>
+        <option value="chartUp">Chart up</option>
+        <option value="circles">Circles</option>
+        <option value="codeEditor">Code editor</option>
+        <option value="gradient">Gradient</option>
+        <option value="grid">Grid</option>
+        <option value="neon">Neon</option>
+        <option value="notebook">Notebook</option>
+        <option value="polaroid">Polaroid</option>
+        <option value="quote">Quote</option>
+        <option value="solid">Solid</option>
+        <option value="sticky">Sticky note</option>
+        <option value="stripe">Stripe</option>
+        <option value="terminal">Terminal</option>
+      </select>
+
+      <label>Size</label>
+      <div class="two">
+        <input type="number" id="f-width" min="100" max="4000">
+        <input type="number" id="f-height" min="100" max="4000">
+      </div>
+
+      <label for="f-bg">Background</label>
+      <input type="color" id="f-bg">
+
+      <label for="f-accent">Accent</label>
+      <input type="color" id="f-accent">
+
+      <label for="f-font">Font</label>
+      <select id="f-font">
+        <option value="ui-monospace, &quot;SF Mono&quot;, Menlo, Monaco, Consolas, &quot;Liberation Mono&quot;, &quot;Courier New&quot;, monospace">Monospace</option>
+        <option value="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, &quot;Helvetica Neue&quot;, Arial, sans-serif">System UI</option>
+        <option value="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;Liberation Sans&quot;, sans-serif">Sans-serif</option>
+        <option value="Georgia, &quot;Times New Roman&quot;, Times, &quot;Liberation Serif&quot;, serif">Serif</option>
+        <option value="Verdana, &quot;DejaVu Sans&quot;, Geneva, &quot;Bitstream Vera Sans&quot;, sans-serif">Wide sans</option>
+        <option value="&quot;Comic Sans MS&quot;, &quot;Apple Chancery&quot;, &quot;Bradley Hand&quot;, cursive">Cursive</option>
+      </select>
+
+      <label for="f-text-color">Text color</label>
+      <input type="color" id="f-text-color">
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Lines</h2>
+    <div id="lines"></div>
+    <div class="add-row">
+      <button id="add-text">+ Text line</button>
+      <button id="add-spacer">+ Spacer</button>
+    </div>
+  </section>
+
+  <section class="section collapsible collapsed">
+    <h2>Templates</h2>
+    <div class="section-body">
+      <div class="templates-row">
+        <input type="text" id="tpl-name" placeholder="Template name">
+        <button class="primary" id="tpl-save">Save</button>
+      </div>
+      <div class="templates-row">
+        <select id="tpl-list"><option value="">— saved templates —</option></select>
+        <button id="tpl-load">Load</button>
+        <button class="danger" id="tpl-delete">Delete</button>
+      </div>
+      <div class="hint">Stored in this browser's localStorage.</div>
+    </div>
+  </section>
+
+  <section class="section collapsible collapsed">
+    <h2>File metadata</h2>
+    <div class="section-body">
+      <textarea id="f-comment" rows="3" placeholder="Description / comment embedded in exports" style="width:100%;background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:6px 8px;font:inherit;resize:vertical"></textarea>
+      <div class="hint">Exports embed full editor state for round-trip editing.</div>
+    </div>
+  </section>
+
+  <section class="section collapsible collapsed">
+    <h2>Import</h2>
+    <div class="section-body">
+      <button id="import-btn" style="width:100%">Import from file…</button>
+      <input type="file" id="import-file" accept=".png,.webp,.svg,image/png,image/webp,image/svg+xml" style="display:none">
+      <div class="hint">Recover state from an exported PNG / WebP / SVG.</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Reset</h2>
+    <button class="danger" id="reset" style="width:100%">Reset to defaults</button>
+    <div class="hint">Discards your current edits and restores the initial sample state.</div>
+  </section>
+
+  <footer class="app-footer">
+    Imagelith <span id="app-version">__VERSION__</span> © 2026 by <a href="https://mplx.dev/">mplx</a>
+  </footer>
+</aside>
+
+<main class="stage">
+  <div class="toolbar">
+    <button class="primary" id="dl-svg">Download SVG</button>
+    <button id="dl-png">Download PNG</button>
+    <button id="dl-webp">Download WebP</button>
+    <span class="preview-info" id="dim-info"></span>
+  </div>
+  <div class="preview-wrap">
+    <div id="preview"></div>
+  </div>
+</main>
+
+<script>
+'use strict';
+
+/* ---------- Utilities ---------- */
+
+const $ = (id) => document.getElementById(id);
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;'
+  }[c]));
+}
+
+function hexToRgb(hex) {
+  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || '');
+  if (!m) return { r: 0, g: 0, b: 0 };
+  return { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) };
+}
+function rgbToHex(r, g, b) {
+  const h = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+  return '#' + h(r) + h(g) + h(b);
+}
+function rgbToHsl({ r, g, b }) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h, s, l = (max + min) / 2;
+  if (max === min) { h = s = 0; }
+  else {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+      case g: h = (b - r) / d + 2; break;
+      case b: h = (r - g) / d + 4; break;
+    }
+    h /= 6;
+  }
+  return { h, s, l };
+}
+function hslToRgb({ h, s, l }) {
+  let r, g, b;
+  if (s === 0) { r = g = b = l; }
+  else {
+    const hue2rgb = (p, q, t) => {
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      if (t < 1 / 6) return p + (q - p) * 6 * t;
+      if (t < 1 / 2) return q;
+      if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+      return p;
+    };
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    r = hue2rgb(p, q, h + 1 / 3);
+    g = hue2rgb(p, q, h);
+    b = hue2rgb(p, q, h - 1 / 3);
+  }
+  return { r: r * 255, g: g * 255, b: b * 255 };
+}
+function shift(hex, dl) {
+  const hsl = rgbToHsl(hexToRgb(hex));
+  hsl.l = Math.max(0, Math.min(1, hsl.l + dl));
+  const rgb = hslToRgb(hsl);
+  return rgbToHex(rgb.r, rgb.g, rgb.b);
+}
+
+// Built via concat so the deploy sed substitution (which targets the contiguous __VERSION__ token)
+// can't rewrite this comparison string — we need it to detect the unreplaced placeholder locally.
+const VERSION_PLACEHOLDER = '__VER' + 'SION__';
+
+function appVersion() {
+  const v = document.getElementById('app-version');
+  const t = (v && v.textContent && v.textContent.trim()) || VERSION_PLACEHOLDER;
+  return (t === VERSION_PLACEHOLDER) ? 'dev' : t;
+}
+
+/* ---------- State ---------- */
+
+function defaultState() {
+  const ver = appVersion();
+  const s = {
+    width: 800,
+    height: 500,
+    bg: '#0d1117',
+    accent: '#58a6ff',
+    textColor: '#c9d1d9',
+    style: 'terminal',
+    font: 'ui-monospace, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+    comment: '',
+    lines: [
+      { type: 'text', text: '$ echo "imagelith $VERSION"',   fontSize: 18, weight: '400', color: '',        font: '', offsetX: 0, offsetY: 0 },
+      { type: 'text', text: '__VERSION__',                   fontSize: 18, weight: '400', color: '#8b949e', font: '', offsetX: 0, offsetY: 0 },
+      { type: 'spacer', height: 28 },
+      { type: 'text', text: '$ whoami',                      fontSize: 18, weight: '400', color: '',        font: '', offsetX: 0, offsetY: 0 },
+      { type: 'text', text: 'mplx',                          fontSize: 18, weight: '400', color: '#8b949e', font: '', offsetX: 0, offsetY: 0 },
+      { type: 'spacer', height: 28 },
+      { type: 'text', text: '$ █',                           fontSize: 18, weight: '400', color: '',        font: '', offsetX: 0, offsetY: 0 }
+    ]
+  };
+  // Local fallback: when sed didn't run (file://), swap the literal placeholder for the runtime version.
+  for (const line of s.lines) {
+    if (line.type === 'text' && line.text === VERSION_PLACEHOLDER) line.text = ver;
+  }
+  return s;
+}
+
+let state = defaultState();
+const STORAGE = { templates: 'imagelith.templates', last: 'imagelith.last' };
+
+/* ---------- Styles ---------- */
+
+const styles = {
+  solid: (c) => ({
+    defs: '',
+    behind: `<rect width="${c.width}" height="${c.height}" fill="${c.bg}"/>`,
+    ahead: '',
+    origin: { x: 60, y: 120 }
+  }),
+
+  gradient: (c) => {
+    return {
+      defs: `<linearGradient id="g" x1="0" x2="1" y1="0" y2="0"><stop offset="0%" stop-color="${c.bg}"/><stop offset="100%" stop-color="${c.accent}"/></linearGradient>`,
+      behind: `<rect width="${c.width}" height="${c.height}" fill="url(#g)"/>`,
+      ahead: '',
+      origin: { x: 60, y: 120 }
+    };
+  },
+
+  terminal: (c) => {
+    const px = 60, py = 60, pw = c.width - 120, ph = c.height - 120;
+    return {
+      defs: '',
+      behind:
+        `<rect width="${c.width}" height="${c.height}" fill="${c.bg}"/>` +
+        `<rect x="${px}" y="${py}" width="${pw}" height="${ph}" rx="10" fill="${shift(c.bg, 0.04)}" stroke="${shift(c.bg, 0.12)}"/>` +
+        `<g transform="translate(${px + 20} ${py + 30})">` +
+          `<circle cx="0" cy="0" r="6" fill="#f85149"/>` +
+          `<circle cx="20" cy="0" r="6" fill="#d29922"/>` +
+          `<circle cx="40" cy="0" r="6" fill="#3fb950"/>` +
+        `</g>`,
+      ahead: '',
+      origin: { x: px + 30, y: py + 90 }
+    };
+  },
+
+  codeEditor: (c) => {
+    const barH = 36, gutterW = 56;
+    const tabH = barH, tabW = 160;
+    return {
+      defs: '',
+      behind:
+        `<rect width="${c.width}" height="${c.height}" fill="${c.bg}"/>` +
+        `<rect x="0" y="0" width="${c.width}" height="${barH}" fill="${shift(c.bg, 0.03)}"/>` +
+        `<rect x="16" y="6" width="${tabW}" height="${tabH - 12}" rx="4" fill="${shift(c.bg, 0.08)}"/>` +
+        `<text x="${16 + 12}" y="${barH - 12}" font-family="ui-monospace, 'SF Mono', Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="13" fill="${c.accent}">post.md</text>` +
+        `<rect x="0" y="${barH}" width="${gutterW}" height="${c.height - barH}" fill="${shift(c.bg, 0.02)}"/>` +
+        gutterNumbers(barH, gutterW, c.height, shift(c.bg, 0.25)),
+      ahead: '',
+      origin: { x: gutterW + 22, y: barH + 50 }
+    };
+  },
+
+  browser: (c) => {
+    const barH = 56;
+    return {
+      defs: '',
+      behind:
+        `<rect width="${c.width}" height="${c.height}" fill="${c.bg}"/>` +
+        `<rect x="0" y="0" width="${c.width}" height="${barH}" fill="${shift(c.bg, 0.05)}"/>` +
+        `<g transform="translate(20 ${barH / 2})">` +
+          `<circle cx="0" cy="0" r="6" fill="#f85149"/>` +
+          `<circle cx="20" cy="0" r="6" fill="#d29922"/>` +
+          `<circle cx="40" cy="0" r="6" fill="#3fb950"/>` +
+        `</g>` +
+        `<rect x="100" y="${(barH - 28) / 2}" width="${c.width - 140}" height="28" rx="14" fill="${shift(c.bg, 0.1)}"/>` +
+        `<text x="120" y="${barH / 2 + 5}" font-family="ui-monospace, 'SF Mono', Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="13" fill="${c.accent}">https://example.com/blog/post</text>`,
+      ahead: '',
+      origin: { x: 60, y: barH + 60 }
+    };
+  },
+
+  card: (c) => {
+    const m = 50;
+    return {
+      defs: '',
+      behind:
+        `<rect width="${c.width}" height="${c.height}" fill="${c.bg}"/>` +
+        `<rect x="${m}" y="${m}" width="${c.width - m * 2}" height="${c.height - m * 2}" rx="14" fill="${shift(c.bg, 0.05)}" stroke="${shift(c.bg, 0.12)}"/>` +
+        `<rect x="${m + 30}" y="${m + 30}" width="40" height="3" rx="1.5" fill="${c.accent}"/>`,
+      ahead: '',
+      origin: { x: m + 30, y: m + 80 }
+    };
+  },
+
+  notebook: (c) => {
+    return {
+      defs: '',
+      behind:
+        `<rect width="${c.width}" height="${c.height}" fill="${c.bg}"/>` +
+        rules(c.width, c.height, 28, shift(c.bg, -0.06)) +
+        `<rect x="80" y="0" width="2" height="${c.height}" fill="${c.accent}" opacity=".4"/>`,
+      ahead: '',
+      origin: { x: 100, y: 56 }
+    };
+  },
+
+  sticky: (c) => {
+    const m = 60;
+    return {
+      defs:
+        `<filter id="sh" x="-10%" y="-10%" width="120%" height="120%">` +
+          `<feDropShadow dx="0" dy="6" stdDeviation="10" flood-opacity=".35"/>` +
+        `</filter>`,
+      behind:
+        `<rect width="${c.width}" height="${c.height}" fill="${c.bg}"/>` +
+        `<g filter="url(#sh)">` +
+          `<rect x="${m}" y="${m}" width="${c.width - m * 2}" height="${c.height - m * 2}" fill="${c.accent}"/>` +
+          `<polygon points="${m},${m} ${m + 24},${m} ${m},${m + 24}" fill="${shift(c.accent, -0.1)}"/>` +
+        `</g>`,
+      ahead: '',
+      origin: { x: m + 40, y: m + 80 }
+    };
+  },
+
+  grid: (c) => {
+    const minor = shift(c.bg, 0.05);
+    return {
+      defs:
+        `<pattern id="gpm" x="0" y="0" width="32" height="32" patternUnits="userSpaceOnUse">` +
+          `<path d="M 32 0 L 0 0 0 32" fill="none" stroke="${minor}" stroke-width="1"/>` +
+        `</pattern>` +
+        `<pattern id="gpM" x="0" y="0" width="160" height="160" patternUnits="userSpaceOnUse">` +
+          `<path d="M 160 0 L 0 0 0 160" fill="none" stroke="${c.accent}" stroke-width="1" opacity="0.35"/>` +
+        `</pattern>`,
+      behind:
+        `<rect width="${c.width}" height="${c.height}" fill="${c.bg}"/>` +
+        `<rect width="${c.width}" height="${c.height}" fill="url(#gpm)"/>` +
+        `<rect width="${c.width}" height="${c.height}" fill="url(#gpM)"/>`,
+      ahead: '',
+      origin: { x: 60, y: 120 }
+    };
+  },
+
+  neon: (c) => {
+    return {
+      defs:
+        `<filter id="ng" x="-20%" y="-20%" width="140%" height="140%">` +
+          `<feGaussianBlur stdDeviation="8"/>` +
+        `</filter>`,
+      behind:
+        `<rect width="${c.width}" height="${c.height}" fill="${shift(c.bg, -0.04)}"/>` +
+        `<rect x="40" y="40" width="${c.width - 80}" height="${c.height - 80}" fill="none" stroke="${c.accent}" stroke-width="6" filter="url(#ng)" opacity="0.7"/>` +
+        `<rect x="40" y="40" width="${c.width - 80}" height="${c.height - 80}" fill="none" stroke="${c.accent}" stroke-width="1.5"/>`,
+      ahead: '',
+      origin: { x: 80, y: 120 }
+    };
+  },
+
+  polaroid: (c) => {
+    const m = 50;
+    const photoH = c.height - m * 2 - 60;
+    return {
+      defs: '',
+      behind:
+        `<rect width="${c.width}" height="${c.height}" fill="${c.bg}"/>` +
+        `<rect x="${m}" y="${m}" width="${c.width - m * 2}" height="${c.height - m * 2}" fill="${shift(c.bg, 0.06)}" stroke="${shift(c.bg, 0.15)}"/>` +
+        `<line x1="${m + 20}" y1="${m + photoH}" x2="${c.width - m - 20}" y2="${m + photoH}" stroke="${shift(c.bg, 0.12)}" stroke-width="1"/>` +
+        `<rect x="${c.width / 2 - 50}" y="${m - 12}" width="100" height="22" fill="${c.accent}" opacity="0.75"/>`,
+      ahead: '',
+      origin: { x: m + 30, y: m + 60 }
+    };
+  },
+
+  quote: (c) => {
+    return {
+      defs: '',
+      behind:
+        `<rect width="${c.width}" height="${c.height}" fill="${c.bg}"/>` +
+        `<text x="50" y="220" font-family="Georgia, 'Times New Roman', serif" font-size="260" font-weight="700" fill="${c.accent}" opacity="0.6">&#8220;</text>` +
+        `<rect x="200" y="${c.height - 80}" width="120" height="3" fill="${c.accent}"/>`,
+      ahead: '',
+      origin: { x: 200, y: 180 }
+    };
+  },
+
+  stripe: (c) => {
+    return {
+      defs: '',
+      behind:
+        `<rect width="${c.width}" height="${c.height}" fill="${c.bg}"/>` +
+        `<polygon points="${c.width},0 ${c.width},140 ${c.width - 140},0" fill="${c.accent}"/>` +
+        `<polygon points="${c.width - 160},0 ${c.width - 152},0 ${c.width},152 ${c.width},160" fill="${c.accent}" opacity="0.35"/>`,
+      ahead: '',
+      origin: { x: 60, y: 120 }
+    };
+  },
+
+  circles: (c) => {
+    const cx = c.width / 2, cy = c.height / 2;
+    const r = Math.min(c.width, c.height) * 0.4;
+    return {
+      defs: '',
+      behind:
+        `<rect width="${c.width}" height="${c.height}" fill="${c.bg}"/>` +
+        `<g fill="none" stroke="${c.accent}" stroke-width="2" opacity="0.4">` +
+          `<circle cx="${cx}" cy="${cy}" r="${r * 0.4}"/>` +
+          `<circle cx="${cx}" cy="${cy}" r="${r * 0.7}"/>` +
+          `<circle cx="${cx}" cy="${cy}" r="${r}"/>` +
+        `</g>`,
+      ahead: '',
+      origin: { x: 60, y: 120 }
+    };
+  },
+
+  chartUp:   (c) => buildChart(c, 'up'),
+  chartDown: (c) => buildChart(c, 'down')
+};
+
+function buildChart(c, dir) {
+  const left = 40, right = c.width - 40;
+  const top = c.height * 0.45, bottom = c.height * 0.88;
+  const range = bottom - top;
+  // Hand-tuned noise so each chart looks like a believable price series but stays deterministic.
+  const noise = dir === 'up'
+    ? [0, -0.05, 0.06, -0.08, 0.04, -0.03, 0.07, -0.04, 0.03, -0.05, 0.02, 0]
+    : [0,  0.05, -0.06, 0.08, -0.04, 0.07, -0.05, 0.04, -0.05, 0.03, -0.04, 0];
+  const N = noise.length;
+  const pts = [];
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1);
+    const baseY = dir === 'up' ? bottom - t * range : top + t * range;
+    const x = left + t * (right - left);
+    const y = baseY + noise[i] * range;
+    pts.push([Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
+  }
+  const lineStr = pts.map(p => `${p[0]},${p[1]}`).join(' ');
+  const areaStr = lineStr + ` ${right},${c.height} ${left},${c.height}`;
+  const dots = pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${c.accent}"/>`).join('');
+  return {
+    defs: '',
+    behind:
+      `<rect width="${c.width}" height="${c.height}" fill="${c.bg}"/>` +
+      `<polygon points="${areaStr}" fill="${c.accent}" opacity="0.12"/>` +
+      `<polyline points="${lineStr}" fill="none" stroke="${c.accent}" stroke-width="2.5" opacity="0.7"/>` +
+      `<g opacity="0.85">${dots}</g>`,
+    ahead: '',
+    origin: { x: 60, y: 100 }
+  };
+}
+
+function gutterNumbers(top, gutterW, height, color) {
+  const lh = 24, start = top + 30;
+  let out = '';
+  let n = 1;
+  for (let y = start; y < height - 10; y += lh, n++) {
+    out += `<text x="${gutterW - 12}" y="${y}" text-anchor="end" font-family="ui-monospace, 'SF Mono', Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="12" fill="${color}">${n}</text>`;
+  }
+  return out;
+}
+function rules(w, h, gap, color) {
+  let out = '';
+  for (let y = gap; y < h; y += gap) {
+    out += `<line x1="0" y1="${y}" x2="${w}" y2="${y}" stroke="${color}" stroke-width="1"/>`;
+  }
+  return out;
+}
+
+/* ---------- SVG render ---------- */
+
+function buildSVG(s, opts) {
+  const withMetadata = !!(opts && opts.metadata);
+  const ctx = { width: s.width, height: s.height, bg: s.bg, accent: s.accent };
+  const style = (styles[s.style] || styles.solid)(ctx);
+  let y = style.origin.y;
+  const nodes = [];
+  for (const line of s.lines) {
+    if (line.type === 'spacer') {
+      y += Number(line.height) || 0;
+      continue;
+    }
+    const fs = Number(line.fontSize) || 18;
+    const color = line.color || s.textColor;
+    const font = line.font || s.font;
+    const weight = line.weight || '400';
+    const x = style.origin.x + (Number(line.offsetX) || 0);
+    const ly = y + (Number(line.offsetY) || 0);
+    nodes.push(
+      `<text x="${x}" y="${ly}" font-family="${esc(font)}" font-size="${fs}" font-weight="${weight}" fill="${color}">${esc(line.text)}</text>`
+    );
+    y += fs * 1.25;
+  }
+  const defs = style.defs ? `<defs>${style.defs}</defs>` : '';
+  const meta = withMetadata ? svgMetadataBlock(metaFields()) : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${s.width} ${s.height}" width="${s.width}" height="${s.height}">${meta}${defs}${style.behind}<g>${nodes.join('')}</g>${style.ahead}</svg>`;
+}
+
+/* ---------- DOM render ---------- */
+
+const linesEl = $('lines');
+const previewEl = $('preview');
+const dimInfo = $('dim-info');
+
+function syncImageControls() {
+  $('f-style').value = state.style;
+  $('f-width').value = state.width;
+  $('f-height').value = state.height;
+  $('f-bg').value = state.bg;
+  $('f-accent').value = state.accent;
+  $('f-text-color').value = state.textColor;
+  $('f-font').value = state.font;
+  if (![...$('f-font').options].some(o => o.value === state.font)) {
+    const opt = document.createElement('option');
+    opt.value = state.font;
+    opt.textContent = state.font;
+    $('f-font').appendChild(opt);
+    $('f-font').value = state.font;
+  }
+  $('f-comment').value = state.comment || '';
+}
+
+function lineSummary(line) {
+  if (line.type === 'spacer') return `${line.height}px gap`;
+  return line.text || '(empty)';
+}
+
+function renderLines() {
+  linesEl.innerHTML = '';
+  state.lines.forEach((line, i) => {
+    const row = document.createElement('div');
+    row.className = 'line-row';
+    row.dataset.index = i;
+    row.innerHTML = `
+      <div class="line-head">
+        <span class="drag-handle" draggable="true" title="Drag to reorder">⋮⋮</span>
+        <span class="chip ${line.type}">${line.type}</span>
+        <span class="line-summary">${esc(lineSummary(line))}</span>
+        <button class="icon expand" title="Edit">▾</button>
+        <button class="icon danger remove" title="Delete">✕</button>
+      </div>
+      <div class="line-body">
+        ${line.type === 'text' ? textFields(line) : spacerFields(line)}
+      </div>
+    `;
+    linesEl.appendChild(row);
+  });
+}
+
+function textFields(line) {
+  return `
+    <div class="grid">
+      <label>Text</label>
+      <input type="text" data-field="text" value="${esc(line.text)}">
+
+      <label>Font</label>
+      <select data-field="font">
+        <option value="">(default)</option>
+        <option value="ui-monospace, &quot;SF Mono&quot;, Menlo, Monaco, Consolas, &quot;Liberation Mono&quot;, &quot;Courier New&quot;, monospace">Monospace</option>
+        <option value="system-ui, -apple-system, &quot;Segoe UI&quot;, Roboto, &quot;Helvetica Neue&quot;, Arial, sans-serif">System UI</option>
+        <option value="&quot;Helvetica Neue&quot;, Helvetica, Arial, &quot;Liberation Sans&quot;, sans-serif">Sans-serif</option>
+        <option value="Georgia, &quot;Times New Roman&quot;, Times, &quot;Liberation Serif&quot;, serif">Serif</option>
+        <option value="Verdana, &quot;DejaVu Sans&quot;, Geneva, &quot;Bitstream Vera Sans&quot;, sans-serif">Wide sans</option>
+        <option value="&quot;Comic Sans MS&quot;, &quot;Apple Chancery&quot;, &quot;Bradley Hand&quot;, cursive">Cursive</option>
+      </select>
+
+      <label>Size / weight</label>
+      <div class="two">
+        <input type="number" data-field="fontSize" min="6" max="500" value="${line.fontSize}">
+        <select data-field="weight">
+          <option value="300">300</option>
+          <option value="400">400</option>
+          <option value="500">500</option>
+          <option value="600">600</option>
+          <option value="700">700</option>
+          <option value="800">800</option>
+        </select>
+      </div>
+
+      <label>Color</label>
+      <div class="two">
+        <input type="color" data-field="color" value="${line.color || '#c9d1d9'}">
+        <button type="button" data-action="clear-color" title="Use default text color">Use default</button>
+      </div>
+
+      <label>Offset X / Y</label>
+      <div class="two">
+        <input type="number" data-field="offsetX" value="${line.offsetX || 0}">
+        <input type="number" data-field="offsetY" value="${line.offsetY || 0}">
+      </div>
+    </div>
+  `;
+}
+
+function spacerFields(line) {
+  return `
+    <div class="grid">
+      <label>Height</label>
+      <input type="number" data-field="height" min="0" max="2000" value="${line.height}">
+    </div>
+  `;
+}
+
+function applyLineFieldDefaults() {
+  // populate select values that can't be set via attribute (font/weight)
+  linesEl.querySelectorAll('.line-row').forEach((row) => {
+    const i = +row.dataset.index;
+    const line = state.lines[i];
+    if (line.type !== 'text') return;
+    const fontSel = row.querySelector('[data-field="font"]');
+    if (fontSel) {
+      if (![...fontSel.options].some(o => o.value === line.font)) {
+        if (line.font) {
+          const opt = document.createElement('option');
+          opt.value = line.font;
+          opt.textContent = line.font;
+          fontSel.appendChild(opt);
+        }
+      }
+      fontSel.value = line.font || '';
+    }
+    const wSel = row.querySelector('[data-field="weight"]');
+    if (wSel) wSel.value = line.weight || '400';
+  });
+}
+
+function renderPreview() {
+  const svg = buildSVG(state);
+  previewEl.innerHTML = svg;
+  dimInfo.textContent = `${state.width} × ${state.height}`;
+}
+
+function renderAll() {
+  syncImageControls();
+  renderLines();
+  applyLineFieldDefaults();
+  renderPreview();
+}
+
+/* ---------- Events ---------- */
+
+// Collapsible sections — click the h2 to toggle.
+document.querySelectorAll('.section.collapsible > h2').forEach((h) => {
+  h.addEventListener('click', () => h.parentElement.classList.toggle('collapsed'));
+});
+
+// Image-level controls
+$('f-style').addEventListener('change', (e) => { state.style = e.target.value; renderPreview(); autosave(); });
+$('f-width').addEventListener('input', (e) => { state.width = Math.max(50, Number(e.target.value) || 0); renderPreview(); autosave(); });
+$('f-height').addEventListener('input', (e) => { state.height = Math.max(50, Number(e.target.value) || 0); renderPreview(); autosave(); });
+$('f-bg').addEventListener('input', (e) => { state.bg = e.target.value; renderPreview(); autosave(); });
+$('f-accent').addEventListener('input', (e) => { state.accent = e.target.value; renderPreview(); autosave(); });
+$('f-text-color').addEventListener('input', (e) => { state.textColor = e.target.value; renderPreview(); autosave(); });
+$('f-font').addEventListener('change', (e) => { state.font = e.target.value; renderPreview(); autosave(); });
+$('f-comment').addEventListener('input', (e) => { state.comment = e.target.value; autosave(); });
+
+// Lines: delegated events
+linesEl.addEventListener('click', (e) => {
+  const row = e.target.closest('.line-row');
+  if (!row) return;
+  const i = +row.dataset.index;
+  if (e.target.classList.contains('expand')) {
+    row.classList.toggle('expanded');
+  } else if (e.target.classList.contains('remove')) {
+    state.lines.splice(i, 1);
+    renderLines();
+    applyLineFieldDefaults();
+    renderPreview();
+    autosave();
+  } else if (e.target.dataset.action === 'clear-color') {
+    state.lines[i].color = '';
+    row.querySelector('[data-field="color"]').value = '#c9d1d9';
+    renderPreview();
+    autosave();
+  }
+});
+
+linesEl.addEventListener('input', (e) => {
+  const row = e.target.closest('.line-row');
+  if (!row) return;
+  const i = +row.dataset.index;
+  const field = e.target.dataset.field;
+  if (!field) return;
+  const line = state.lines[i];
+  let v = e.target.value;
+  if (['fontSize', 'offsetX', 'offsetY', 'height'].includes(field)) v = Number(v) || 0;
+  line[field] = v;
+  // refresh summary only
+  const sum = row.querySelector('.line-summary');
+  if (sum) sum.textContent = lineSummary(line);
+  renderPreview();
+  autosave();
+});
+
+linesEl.addEventListener('change', (e) => {
+  // also handle <select> changes (input event covers most cases, but be explicit for font/weight)
+  if (e.target.tagName !== 'SELECT') return;
+  const row = e.target.closest('.line-row');
+  if (!row) return;
+  const i = +row.dataset.index;
+  const field = e.target.dataset.field;
+  if (!field) return;
+  state.lines[i][field] = e.target.value;
+  renderPreview();
+  autosave();
+});
+
+// Drag and drop reorder
+let dragFrom = null;
+linesEl.addEventListener('dragstart', (e) => {
+  if (!e.target.classList.contains('drag-handle')) { e.preventDefault(); return; }
+  const row = e.target.closest('.line-row');
+  if (!row) return;
+  dragFrom = +row.dataset.index;
+  row.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', String(dragFrom));
+});
+linesEl.addEventListener('dragend', (e) => {
+  linesEl.querySelectorAll('.dragging').forEach((el) => el.classList.remove('dragging'));
+  linesEl.querySelectorAll('.drop-target').forEach((el) => el.classList.remove('drop-target'));
+  dragFrom = null;
+});
+linesEl.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  const row = e.target.closest('.line-row');
+  linesEl.querySelectorAll('.drop-target').forEach((el) => el.classList.remove('drop-target'));
+  if (row) row.classList.add('drop-target');
+});
+linesEl.addEventListener('drop', (e) => {
+  e.preventDefault();
+  if (dragFrom === null) return;
+  const row = e.target.closest('.line-row');
+  if (!row) return;
+  const to = +row.dataset.index;
+  if (to === dragFrom) return;
+  const [moved] = state.lines.splice(dragFrom, 1);
+  state.lines.splice(to, 0, moved);
+  dragFrom = null;
+  renderLines();
+  applyLineFieldDefaults();
+  renderPreview();
+  autosave();
+});
+
+// Add buttons
+$('add-text').addEventListener('click', () => {
+  state.lines.push({ type: 'text', text: 'New line', fontSize: 22, weight: '400', color: '', font: '', offsetX: 0, offsetY: 0 });
+  renderLines();
+  applyLineFieldDefaults();
+  renderPreview();
+  autosave();
+});
+$('add-spacer').addEventListener('click', () => {
+  state.lines.push({ type: 'spacer', height: 20 });
+  renderLines();
+  applyLineFieldDefaults();
+  renderPreview();
+  autosave();
+});
+
+/* ---------- Templates ---------- */
+
+function loadTemplates() {
+  try { return JSON.parse(localStorage.getItem(STORAGE.templates) || '{}'); }
+  catch { return {}; }
+}
+function saveTemplates(obj) {
+  localStorage.setItem(STORAGE.templates, JSON.stringify(obj));
+}
+function refreshTemplateList() {
+  const sel = $('tpl-list');
+  const cur = sel.value;
+  const obj = loadTemplates();
+  sel.innerHTML = '<option value="">— saved templates —</option>';
+  for (const name of Object.keys(obj).sort()) {
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = name;
+    sel.appendChild(opt);
+  }
+  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+}
+$('tpl-save').addEventListener('click', () => {
+  const name = $('tpl-name').value.trim();
+  if (!name) { alert('Please enter a template name.'); return; }
+  const obj = loadTemplates();
+  if (obj[name] && !confirm(`Overwrite template "${name}"?`)) return;
+  obj[name] = JSON.parse(JSON.stringify(state));
+  saveTemplates(obj);
+  refreshTemplateList();
+  $('tpl-list').value = name;
+});
+$('tpl-load').addEventListener('click', () => {
+  const name = $('tpl-list').value;
+  if (!name) return;
+  const obj = loadTemplates();
+  if (!obj[name]) return;
+  state = JSON.parse(JSON.stringify(obj[name]));
+  renderAll();
+  autosave();
+});
+$('reset').addEventListener('click', () => {
+  if (!confirm('Reset to default settings? Your current edits will be lost (saved templates are kept).')) return;
+  state = defaultState();
+  renderAll();
+  autosave();
+});
+
+$('tpl-delete').addEventListener('click', () => {
+  const name = $('tpl-list').value;
+  if (!name) return;
+  if (!confirm(`Delete template "${name}"?`)) return;
+  const obj = loadTemplates();
+  delete obj[name];
+  saveTemplates(obj);
+  refreshTemplateList();
+});
+
+/* ---------- Autosave ---------- */
+
+let autosaveTimer = null;
+function autosave() {
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(() => {
+    try { localStorage.setItem(STORAGE.last, JSON.stringify(state)); } catch {}
+  }, 250);
+}
+function loadLast() {
+  try {
+    const raw = localStorage.getItem(STORAGE.last);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.lines)) return parsed;
+  } catch {}
+  return null;
+}
+
+/* ---------- Metadata ---------- */
+
+const APP_NAME = "Imagelith";
+const APP_HOME = 'https://mplx.dev';
+const APP_NS = 'https://mplx.dev/imagelith/ns#';
+const SCHEMA = 1;
+
+function metaFields() {
+  const payload = { _app: 'mplx-imagelith', _version: appVersion(), _schema: SCHEMA, state };
+  return {
+    software: `${APP_NAME} ${appVersion()} by ${APP_HOME}`,
+    comment: state.comment || '',
+    stateJson: JSON.stringify(payload)
+  };
+}
+
+// CRC32 (PNG)
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(bytes) {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+const TE = new TextEncoder();
+const TD = new TextDecoder('utf-8');
+
+function u32be(n) {
+  return new Uint8Array([(n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff]);
+}
+function u32le(n) {
+  return new Uint8Array([n & 0xff, (n >>> 8) & 0xff, (n >>> 16) & 0xff, (n >>> 24) & 0xff]);
+}
+function concatBytes(parts) {
+  let total = 0;
+  for (const p of parts) total += p.length;
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const p of parts) { out.set(p, off); off += p.length; }
+  return out;
+}
+
+// PNG iTXt chunk for a single keyword/value (UTF-8, uncompressed)
+function pngITxtChunk(keyword, value) {
+  const data = concatBytes([
+    TE.encode(keyword),
+    new Uint8Array([0, 0, 0]), // keyword-null-sep + compression flag (0) + compression method (0)
+    new Uint8Array([0]),       // null separator after empty language tag
+    new Uint8Array([0]),       // null separator after empty translated keyword
+    TE.encode(value)
+  ]);
+  const type = TE.encode('iTXt');
+  const crc = crc32(concatBytes([type, data]));
+  return concatBytes([u32be(data.length), type, data, u32be(crc)]);
+}
+
+// Insert iTXt chunks just before IEND.
+async function injectPngMetadata(blob, fields) {
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  // Walk chunks to find IEND offset.
+  let p = 8;  // skip signature
+  let iendStart = -1;
+  while (p < buf.length) {
+    const len = (buf[p] << 24) | (buf[p + 1] << 16) | (buf[p + 2] << 8) | buf[p + 3];
+    const type = String.fromCharCode(buf[p + 4], buf[p + 5], buf[p + 6], buf[p + 7]);
+    if (type === 'IEND') { iendStart = p; break; }
+    p += 12 + len;
+  }
+  if (iendStart < 0) return blob;  // malformed; fall back
+  const chunks = [
+    pngITxtChunk('Software', fields.software),
+    pngITxtChunk('Comment', fields.comment),
+    pngITxtChunk('imagelith:state', fields.stateJson)
+  ];
+  const head = buf.slice(0, iendStart);
+  const tail = buf.slice(iendStart);
+  return new Blob([head, ...chunks, tail], { type: 'image/png' });
+}
+
+// WebP: convert simple VP8/VP8L blob to VP8X-extended with embedded XMP chunk.
+function xmpPacket(fields) {
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;'
+  }[c]));
+  return (
+    `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>` +
+    `<x:xmpmeta xmlns:x="adobe:ns:meta/">` +
+      `<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">` +
+        `<rdf:Description rdf:about=""` +
+          ` xmlns:xmp="http://ns.adobe.com/xap/1.0/"` +
+          ` xmlns:dc="http://purl.org/dc/elements/1.1/"` +
+          ` xmlns:thumb="${APP_NS}">` +
+          `<xmp:CreatorTool>${esc(fields.software)}</xmp:CreatorTool>` +
+          `<dc:description><rdf:Alt><rdf:li xml:lang="x-default">${esc(fields.comment)}</rdf:li></rdf:Alt></dc:description>` +
+          `<thumb:state>${esc(fields.stateJson)}</thumb:state>` +
+        `</rdf:Description>` +
+      `</rdf:RDF>` +
+    `</x:xmpmeta>` +
+    `<?xpacket end="w"?>`
+  );
+}
+
+function riffChunk(fourcc, payload) {
+  const head = concatBytes([TE.encode(fourcc), u32le(payload.length)]);
+  const pad = (payload.length & 1) ? new Uint8Array([0]) : new Uint8Array(0);
+  return concatBytes([head, payload, pad]);
+}
+
+async function injectWebpMetadata(blob, fields, width, height) {
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  // Validate RIFF/WEBP header
+  const tag = (i) => String.fromCharCode(buf[i], buf[i + 1], buf[i + 2], buf[i + 3]);
+  if (tag(0) !== 'RIFF' || tag(8) !== 'WEBP') return blob;
+  // Parse body chunks starting at offset 12
+  let body = [];
+  let p = 12;
+  while (p < buf.length) {
+    const fourcc = tag(p);
+    const len = buf[p + 4] | (buf[p + 5] << 8) | (buf[p + 6] << 16) | (buf[p + 7] << 24);
+    const padded = len + (len & 1);
+    body.push({ fourcc, payload: buf.slice(p + 8, p + 8 + len), padded });
+    p += 8 + padded;
+  }
+  // Drop any existing VP8X / XMP we don't expect from canvas, then build new body.
+  body = body.filter(c => c.fourcc !== 'VP8X' && c.fourcc !== 'XMP ');
+  // VP8X payload: 1 byte flags (XMP=0x04) + 3 reserved zero + width-1 LE24 + height-1 LE24
+  const w = width - 1, h = height - 1;
+  const vp8x = new Uint8Array([
+    0x04, 0x00, 0x00, 0x00,
+    w & 0xff, (w >>> 8) & 0xff, (w >>> 16) & 0xff,
+    h & 0xff, (h >>> 8) & 0xff, (h >>> 16) & 0xff
+  ]);
+  const xmpBytes = TE.encode(xmpPacket(fields));
+  const chunks = [riffChunk('VP8X', vp8x)];
+  for (const c of body) chunks.push(riffChunk(c.fourcc, c.payload));
+  chunks.push(riffChunk('XMP ', xmpBytes));
+  const bodyBytes = concatBytes(chunks);
+  // RIFF size = 4 ('WEBP') + body
+  const riffSize = 4 + bodyBytes.length;
+  const out = concatBytes([
+    TE.encode('RIFF'), u32le(riffSize), TE.encode('WEBP'), bodyBytes
+  ]);
+  return new Blob([out], { type: 'image/webp' });
+}
+
+function svgMetadataBlock(fields) {
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;'
+  }[c]));
+  return (
+    `<metadata>` +
+      `<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"` +
+        ` xmlns:dc="http://purl.org/dc/elements/1.1/"` +
+        ` xmlns:thumb="${APP_NS}">` +
+        `<rdf:Description>` +
+          `<dc:creator>${esc(fields.software)}</dc:creator>` +
+          `<dc:description>${esc(fields.comment)}</dc:description>` +
+          `<thumb:state>${esc(fields.stateJson)}</thumb:state>` +
+        `</rdf:Description>` +
+      `</rdf:RDF>` +
+    `</metadata>`
+  );
+}
+
+/* ---------- Import ---------- */
+
+function extractStateFromPng(buf) {
+  let p = 8;
+  while (p < buf.length) {
+    const len = (buf[p] << 24) | (buf[p + 1] << 16) | (buf[p + 2] << 8) | buf[p + 3];
+    const type = String.fromCharCode(buf[p + 4], buf[p + 5], buf[p + 6], buf[p + 7]);
+    if (type === 'iTXt') {
+      const data = buf.slice(p + 8, p + 8 + len);
+      // keyword \0 cflag(1) cmethod(1) lang \0 trans \0 text
+      let i = 0;
+      while (i < data.length && data[i] !== 0) i++;
+      const keyword = TD.decode(data.slice(0, i));
+      if (keyword === 'imagelith:state') {
+        let j = i + 3; // skip \0 + cflag + cmethod
+        while (j < data.length && data[j] !== 0) j++;
+        j++; // skip lang \0
+        while (j < data.length && data[j] !== 0) j++;
+        j++; // skip trans \0
+        return TD.decode(data.slice(j));
+      }
+    }
+    if (type === 'IEND') break;
+    p += 12 + len;
+  }
+  return null;
+}
+
+function extractStateFromWebp(buf) {
+  const tag = (i) => String.fromCharCode(buf[i], buf[i + 1], buf[i + 2], buf[i + 3]);
+  if (tag(0) !== 'RIFF' || tag(8) !== 'WEBP') return null;
+  let p = 12;
+  while (p < buf.length) {
+    const fourcc = tag(p);
+    const len = buf[p + 4] | (buf[p + 5] << 8) | (buf[p + 6] << 16) | (buf[p + 7] << 24);
+    if (fourcc === 'XMP ') {
+      const xmp = TD.decode(buf.slice(p + 8, p + 8 + len));
+      const m = xmp.match(/<thumb:state[^>]*>([\s\S]*?)<\/thumb:state>/);
+      if (m) return xmlUnescape(m[1]);
+    }
+    p += 8 + len + (len & 1);
+  }
+  return null;
+}
+
+function extractStateFromSvg(text) {
+  const m = text.match(/<thumb:state[^>]*>([\s\S]*?)<\/thumb:state>/);
+  return m ? xmlUnescape(m[1]) : null;
+}
+
+function xmlUnescape(s) {
+  return s.replace(/&(?:amp|lt|gt|quot|apos);/g, (m) => ({
+    '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'"
+  }[m]));
+}
+
+async function importFromFile(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let json = null;
+  if (buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
+    json = extractStateFromPng(buf);
+  } else if (buf.length >= 12 && String.fromCharCode(buf[0], buf[1], buf[2], buf[3]) === 'RIFF') {
+    json = extractStateFromWebp(buf);
+  } else {
+    json = extractStateFromSvg(TD.decode(buf));
+  }
+  if (!json) { alert('No Imagelith metadata found in this file.'); return; }
+  let parsed;
+  try { parsed = JSON.parse(json); } catch { alert('Embedded state JSON is corrupt.'); return; }
+  if (parsed._app !== 'mplx-imagelith') { alert('File was not produced by Imagelith.'); return; }
+  if (parsed._schema !== SCHEMA) { alert(`Incompatible schema version (file: ${parsed._schema}, expected: ${SCHEMA}).`); return; }
+  if (!parsed.state || !Array.isArray(parsed.state.lines)) { alert('Embedded state is malformed.'); return; }
+  state = parsed.state;
+  renderAll();
+  autosave();
+}
+
+$('import-btn').addEventListener('click', () => $('import-file').click());
+$('import-file').addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = ''; // allow re-import of the same file
+  if (file) await importFromFile(file);
+});
+
+/* ---------- Downloads ---------- */
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function svgToDataURL(svg) {
+  const bytes = new TextEncoder().encode(svg);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return 'data:image/svg+xml;base64,' + btoa(bin);
+}
+
+async function downloadRaster(mime, ext) {
+  const svg = buildSVG(state); // raster source — metadata embedded in the output blob, not the source SVG
+  const url = svgToDataURL(svg);
+  const img = new Image();
+  await new Promise((res, rej) => {
+    img.onload = res;
+    img.onerror = () => rej(new Error('SVG failed to load for raster export'));
+    img.src = url;
+  });
+  const canvas = document.createElement('canvas');
+  canvas.width = state.width;
+  canvas.height = state.height;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0, state.width, state.height);
+  let blob = await new Promise((res) => canvas.toBlob(res, mime, 0.95));
+  if (!blob) { alert('Browser refused to encode ' + mime); return; }
+  const fields = metaFields();
+  if (mime === 'image/png') blob = await injectPngMetadata(blob, fields);
+  else if (mime === 'image/webp') blob = await injectWebpMetadata(blob, fields, state.width, state.height);
+  downloadBlob(blob, 'thumbnail.' + ext);
+}
+
+$('dl-svg').addEventListener('click', () => {
+  const svg = buildSVG(state, { metadata: true });
+  downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), 'thumbnail.svg');
+});
+$('dl-png').addEventListener('click', () => downloadRaster('image/png', 'png'));
+$('dl-webp').addEventListener('click', () => downloadRaster('image/webp', 'webp'));
+
+/* ---------- Init ---------- */
+
+const restored = loadLast();
+if (restored) state = restored;
+renderAll();
+refreshTemplateList();
+
+// Version fallback when running without the deploy substitution (e.g. local file://)
+{
+  const v = document.getElementById('app-version');
+  if (v && v.textContent === VERSION_PLACEHOLDER) v.textContent = 'dev';
+}
+
+</script>
+</body>
+</html>

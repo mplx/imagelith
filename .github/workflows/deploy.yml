@@ -1,0 +1,68 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute version
+        id: ver
+        run: |
+          set -euo pipefail
+          if TAG=$(git describe --tags --abbrev=0 2>/dev/null); then
+            BASE="${TAG#v}"
+            COUNT=$(git rev-list "${TAG}..HEAD" --count)
+          else
+            BASE="0.0.0"
+            COUNT=$(git rev-list --count HEAD)
+          fi
+          HASH=$(git rev-parse --short=9 HEAD)
+          if [ "$COUNT" = "0" ]; then
+            VERSION="$BASE"
+          else
+            VERSION="${BASE}.dev${COUNT}+g${HASH}"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Computed version: $VERSION"
+
+      - name: Stage site
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+          cp sample.svg _site/
+          sed -i "s|__VERSION__|${VERSION}|g" _site/index.html
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
